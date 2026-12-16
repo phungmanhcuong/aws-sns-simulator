@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aws-sns-simulator"
+version = "0.1.0"
+description = "Amazon SNS in memory for boto3: topics, subscriptions, filter policies, FIFO, and delivery to SQS, Lambda and HTTP"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.10"
+dependencies = ["boto3>=1.36"]
+keywords = ["sns", "aws", "boto3", "simulator", "emulator", "testing", "mock", "pubsub"]
+
+[project.optional-dependencies]
+test = ["pytest>=7", "aws-sqs-simulator @ git+https://github.com/phungmanhcuong/aws-sqs-simulator@v0.3.0",
+        "aws-lambda-simulator @ git+https://github.com/phungmanhcuong/aws-lambda-simulator@v0.4.1"]
+compare = ["moto[sns,sqs]>=5"]
+
+[project.entry-points.pytest11]
+sns_simulator = "sns_simulator.pytest_plugin"
+
+[project.urls]
+Repository = "https://github.com/phungmanhcuong/aws-sns-simulator"
+
+[tool.setuptools.packages.find]
+include = ["sns_simulator*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# tests/conftest.py loads the fixtures instead of the pytest11 entry point: the entry point imports the package
+# before pytest-cov starts, so every import and def line would be reported as not run.
+addopts = "-p no:sns_simulator"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "W", "I"]
+ignore = ["E731", "E741"]
