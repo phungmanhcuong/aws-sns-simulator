@@ -28,6 +28,8 @@ CI runs the same on Python 3.10, 3.13 and 3.14.
   developer guide in the test that checks it, or, better, a recording of real SNS.
 - **Outside the scope, refuse.** An unsupported operation, protocol or attribute raises `NotSimulated`; it never
   returns a guess.
+- **Tests are stories.** Each test tells what a user can rely on, with mockkit's `story` fixture: a one-line docstring, then
+  Given, When and Then. After a change write the document again: `pytest --mockkit-stories=docs/stories.md`.
 - **Every branch is tested.** The suite covers every line of the package; keep it that way.
 - **Docs run.** Every Python block in the guides runs in `tests/test_docs.py`, and the reference lists exactly the
   operations the engine has.
