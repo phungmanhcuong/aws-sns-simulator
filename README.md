@@ -133,6 +133,7 @@ supplies what SNS would have answered. Details: [how it works](docs/how-it-works
 | [FAQ](docs/faq.md) | aioboto3, threads, time, signatures |
 | [How it works](docs/how-it-works.md) | The botocore hook, the engine, the router, retries |
 | [Limits](docs/limits.md) | What is not simulated, and what is not yet checked against real SNS |
+| [Stories](docs/stories.md) | Every test, as Given / When / Then: what the simulator is checked to do |
 | [Related projects](docs/related.md) | moto, LocalStack, and the sibling simulators |
 
 ## Contributing

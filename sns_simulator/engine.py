@@ -249,6 +249,8 @@ class Engine:
     # -- topics
     def op_CreateTopic(self, p: dict) -> dict:
         name = p["Name"]
+        if p.get("DataProtectionPolicy"):
+            raise NotSimulated("DataProtectionPolicy of CreateTopic is not simulated (see docs/limits.md)")
         attrs = dict(p.get("Attributes") or {})
         for key in attrs:
             if key not in TOPIC_CREATE:

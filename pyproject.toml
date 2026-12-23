@@ -14,8 +14,9 @@ dependencies = ["boto3>=1.36"]
 keywords = ["sns", "aws", "boto3", "simulator", "emulator", "testing", "mock", "pubsub"]
 
 [project.optional-dependencies]
-test = ["pytest>=7", "aws-sqs-simulator @ git+https://github.com/phungmanhcuong/aws-sqs-simulator@v0.3.0",
-        "aws-lambda-simulator @ git+https://github.com/phungmanhcuong/aws-lambda-simulator@v0.4.1"]
+test = ["pytest>=7", "aws-sqs-simulator @ git+https://github.com/phungmanhcuong/aws-sqs-simulator@v0.3.1",
+        "aws-lambda-simulator @ git+https://github.com/phungmanhcuong/aws-lambda-simulator@v0.5.0",
+        "mockkit @ git+https://github.com/phungmanhcuong/mockkit@v0.8.0"]
 compare = ["moto[sns,sqs]>=5"]
 
 [project.entry-points.pytest11]
@@ -32,6 +33,7 @@ testpaths = ["tests"]
 # tests/conftest.py loads the fixtures instead of the pytest11 entry point: the entry point imports the package
 # before pytest-cov starts, so every import and def line would be reported as not run.
 addopts = "-p no:sns_simulator"
+mockkit_aws = false
 
 [tool.ruff]
 line-length = 120

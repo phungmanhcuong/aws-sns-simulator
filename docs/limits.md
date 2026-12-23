@@ -19,7 +19,7 @@ Reports of differences are welcome ([contributing](../CONTRIBUTING.md)).
 ## Not simulated
 
 Any operation outside the [reference](reference.md) raises `NotSimulated`: platform applications and endpoints
-(mobile push), SMS settings, sandbox and opt-outs, data protection policies. So do the `application` and `firehose`
+(mobile push), SMS settings, sandbox and opt-outs, data protection policies (also `DataProtectionPolicy` of `CreateTopic`). So do the `application` and `firehose`
 protocols, `Publish` to a phone number or a platform endpoint, and the `ReplayPolicy` subscription attribute.
 
 ## Simulated with a difference
