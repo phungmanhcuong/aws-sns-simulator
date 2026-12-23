@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - 2026-12-16
+## [0.1.0] - 2026-12-23
 
 ### Added
 - Topics: `CreateTopic` (standard and FIFO, idempotent, attribute and tag conflicts), `DeleteTopic`,
@@ -22,6 +22,9 @@ All notable changes to this project are documented here. The format follows
   and unsubscribe confirmations, HTTP retries per delivery policy, dead-letter queues.
 - `Simulator.deliveries`, `delivered()`, `confirm_pending()`, `inspect()`, `fail_next()` (through botocore's own
   retry decision), `reset()`; pytest fixtures `sns_simulator` and `sns_client`.
+- `DataProtectionPolicy` of `CreateTopic` raises `NotSimulated`; it was accepted without effect. No other input of the
+  simulated operations goes unread, and 5,290 requests altered at random end in an answer, never in a Python error.
+- Tests written as stories (Given / When / Then), collected in [docs/stories.md](docs/stories.md).
 - Docs to the standard of the sibling simulators; every Python block in the guides runs in the tests.
 
 ### Not yet
