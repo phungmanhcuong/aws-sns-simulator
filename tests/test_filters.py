@@ -1,11 +1,16 @@
-"""Filter policies: validation and matching, one operator at a time, then through a subscription."""
+"""Filter policies: validation and matching, one operator at a time, then through a subscription.
+
+Written as stories (mockkit): Given / When / Then."""
 import json
 
 import pytest
-from conftest import attrs
+from conftest import attrs, queue
+from mockkit.story import feature
 
 from sns_simulator import filter_matches
 from sns_simulator.filters import FilterPolicyError, parse
+
+pytestmark = feature("Filter policies")
 
 
 def match_attrs(policy: dict, **values) -> bool:
@@ -65,17 +70,25 @@ def match_body(policy: dict, body) -> bool:
     ({"$or": [{"kind": ["paid"]}, {"price": [{"numeric": [">", 100]}]}]}, {"price": 5}, False),
     ({}, {}, True),
 ])
-def test_attribute_matching(policy, values, expected):
-    assert match_attrs(policy, **values) is expected
+def test_attribute_matching(story, policy, values, expected):
+    """A policy lets a message through by its attributes: each operator, with a value that fits and one that does not."""
+    story.given(f"the filter policy {json.dumps(policy)}")
+    with story.when(f"a message with the attributes {values} is matched") as match:
+        match.value = match_attrs(policy, **values)
+    with story.then("it passes" if expected else "it is held back"):
+        assert match.value is expected
 
 
-def test_attribute_values_that_cannot_be_read_match_nothing():
+def test_attribute_values_that_cannot_be_read_match_nothing(story):
+    """An attribute whose value is not what its type says counts as absent."""
+    story.given("a policy that needs the attributes a and b, and a message where neither can be read")
     policy = parse('{"a": [{"exists": true}], "b": [1]}')
-    broken = {"a": {"DataType": "String.Array", "StringValue": "{not json"}, "b": {"DataType": "Number",
-                                                                                   "StringValue": "x"}}
-    assert not filter_matches(policy, "MessageAttributes", broken, "")
-    odd = {"a": {"DataType": "String.Array", "StringValue": '{"x": 1}'}}
-    assert filter_matches(parse('{"a": [{"exists": true}]}'), "MessageAttributes", odd, "")
+    broken = {"a": {"DataType": "String.Array", "StringValue": "{not json"}, "b": {"DataType": "Number", "StringValue": "x"}}
+    with story.then("the message is held back"):
+        assert not filter_matches(policy, "MessageAttributes", broken, "")
+    with story.then("an array attribute that holds an object still exists"):
+        odd = {"a": {"DataType": "String.Array", "StringValue": '{"x": 1}'}}
+        assert filter_matches(parse('{"a": [{"exists": true}]}'), "MessageAttributes", odd, "")
 
 
 @pytest.mark.parametrize("policy, body, expected", [
@@ -94,8 +107,13 @@ def test_attribute_values_that_cannot_be_read_match_nothing():
     ({"kind": ["paid"]}, "not json", False),
     ({"kind": ["paid"]}, "[1, 2]", False),
 ])
-def test_body_matching(policy, body, expected):
-    assert match_body(policy, body) is expected
+def test_body_matching(story, policy, body, expected):
+    """With the scope MessageBody the policy looks into the JSON of the message."""
+    story.given(f"the filter policy {json.dumps(policy)} for the body")
+    with story.when(f"the message {body} is matched") as match:
+        match.value = match_body(policy, body)
+    with story.then("it passes" if expected else "it is held back"):
+        assert match.value is expected
 
 
 @pytest.mark.parametrize("text, scope, error", [
@@ -124,27 +142,39 @@ def test_body_matching(policy, body, expected):
     (json.dumps({k: [str(i) for i in range(4)] for k in "abcd"}), "MessageAttributes", "too complex"),
     (json.dumps({"a": ["x" * 300000]}), "MessageAttributes", "too large"),
 ])
-def test_policy_rules(text, scope, error):
-    with pytest.raises(FilterPolicyError, match=error.replace("$", r"\$")):
+def test_policy_rules(story, text, scope, error):
+    """A policy that SNS refuses is refused when it is set, with the reason."""
+    story.given(f"the filter policy {text}" if len(text) < 90 else f"a filter policy of {len(text)} characters")
+    with story.when("it is read") as read:
         parse(text, scope)
+    with story.then(f"it is refused: {error}"):
+        assert read.raised(FilterPolicyError, match=error.replace("$", r"\$"))
 
 
-def test_or_counts_keys_and_combinations_across_branches():
-    parse(json.dumps({"a": ["x"], "$or": [{"b": ["1"]}, {"c": ["2"]}]}))
-    assert parse("{}") == {}
+def test_or_counts_keys_and_combinations_across_branches(story):
+    """$or beside another key is a valid policy, and so is an empty one."""
+    story.given("a policy with a key and $or over two others")
+    policy = {"a": ["x"], "$or": [{"b": ["1"]}, {"c": ["2"]}]}
+    with story.then("a message needs the key and one of the two"):
+        assert match_attrs(policy, a="x", c="2") and not match_attrs(policy, a="x") and not match_attrs(policy, b="1")
+    with story.then("an empty policy has no rules"):
+        assert parse("{}") == {}
 
 
-def test_filtering_through_a_subscription(wired):
-    from conftest import queue
+def test_filtering_through_a_subscription(story, wired):
+    """Each queue receives only the messages its subscription asks for."""
     sns, sqs, sim = wired
+    story.given("a queue for messages with kind = paid, and one for bodies with a total of 100 or more")
     topic = sns.create_topic(Name="orders")["TopicArn"]
     paid_url, paid = queue(sqs, "paid")
     body_url, body = queue(sqs, "big")
     sns.subscribe(TopicArn=topic, Protocol="sqs", Endpoint=paid, Attributes={"FilterPolicy": '{"kind": ["paid"]}'})
     sns.subscribe(TopicArn=topic, Protocol="sqs", Endpoint=body, Attributes={
         "FilterPolicyScope": "MessageBody", "FilterPolicy": '{"total": [{"numeric": [">=", 100]}]}'})
-    sns.publish(TopicArn=topic, Message='{"total": 250}', MessageAttributes=attrs(kind="paid"))
-    sns.publish(TopicArn=topic, Message='{"total": 5}', MessageAttributes=attrs(kind="free"))
-    got = lambda url: [json.loads(m["Body"])["Message"] for m in sqs.receive_message(
-        QueueUrl=url, MaxNumberOfMessages=10).get("Messages", [])]
-    assert got(paid_url) == ['{"total": 250}'] and got(body_url) == ['{"total": 250}']
+    with story.when("a paid message over 250 and a free one over 5 are published"):
+        sns.publish(TopicArn=topic, Message='{"total": 250}', MessageAttributes=attrs(kind="paid"))
+        sns.publish(TopicArn=topic, Message='{"total": 5}', MessageAttributes=attrs(kind="free"))
+    with story.then("both queues have the first one only"):
+        for url in (paid_url, body_url):
+            messages = sqs.receive_message(QueueUrl=url, MaxNumberOfMessages=10).get("Messages", [])
+            assert [json.loads(m["Body"])["Message"] for m in messages] == ['{"total": 250}']
