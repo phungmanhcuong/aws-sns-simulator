@@ -127,6 +127,7 @@ supplies what SNS would have answered. Details: [how it works](docs/how-it-works
 | [Delivery](docs/delivery.md) | What each protocol receives, targets, confirmation, retries, dead-letter queues |
 | [Filter policies](docs/filter-policies.md) | Every operator, both scopes, the limits, with examples that run |
 | [Recipes](docs/recipes.md) | Fan-out, FIFO ordering, failure paths, MessageStructure, regions |
+| [A pipeline with other simulators](https://github.com/phungmanhcuong/aws-lambda-simulator/blob/main/docs/recipes.md#a-pipeline-upload-queue-function-table) | An S3 upload, an SQS queue, a Lambda function and a DynamoDB table in one test |
 | [Migrating](docs/migrating.md) | From moto's SNS; using it next to moto |
 | [Reference](docs/reference.md) | The operations, `Simulator`, `Delivery`, `TopicView`, attributes |
 | [Errors](docs/errors.md) | Which exception for which situation; batches; `NotSimulated` |
